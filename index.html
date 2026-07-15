@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StarGaze — The night sky in your pocket</title>
+<meta name="description" content="StarGaze is a quiet night-sky companion for Android. Constellation guide, stargazing session log, moon phases. Offline, no ads, no accounts.">
+<style>
+  :root{
+    --space:#0B0B24;
+    --space-2:#08081B;
+    --midnight:#1A1B3A;
+    --midnight-2:#22234A;
+    --midnight-soft:#2C2E5C;
+    --gold:#F5D76E;
+    --gold-soft:#F7E29A;
+    --gold-dim:rgba(245,215,110,.34);
+    --purple:#7B5EA7;
+    --purple-2:#9D7ECC;
+    --purple-soft:rgba(123,94,167,.22);
+    --silver:#D6DBE4;
+    --silver-2:#E8ECF3;
+    --muted:#8891A8;
+    --muted-2:#5A6280;
+    --line:rgba(214,219,228,.09);
+    --line-2:rgba(214,219,228,.14);
+    --nebula-a:rgba(123,94,167,.35);
+    --nebula-b:rgba(245,215,110,.10);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    background:var(--space);
+    color:var(--silver);
+    font-family:"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--gold);text-decoration:none;}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 22px;}
+
+  /* subtle starfield pattern used on some sections */
+  .starfield-bg{
+    background-image:
+      radial-gradient(circle at 20px 30px, rgba(245,215,110,.35) 1px, transparent 1.6px),
+      radial-gradient(circle at 68px 12px, rgba(214,219,228,.20) 1px, transparent 1.6px),
+      radial-gradient(circle at 110px 60px, rgba(245,215,110,.24) 1px, transparent 1.6px),
+      radial-gradient(circle at 44px 90px, rgba(214,219,228,.18) 1px, transparent 1.6px),
+      radial-gradient(circle at 150px 30px, rgba(245,215,110,.30) 1px, transparent 1.4px),
+      radial-gradient(circle at 90px 110px, rgba(214,219,228,.22) 1px, transparent 1.4px);
+    background-size:180px 140px;
+    background-repeat:repeat;
+  }
+
+  /* ====== NAV ====== */
+  nav{
+    position:sticky;top:0;z-index:40;
+    background:linear-gradient(180deg,rgba(11,11,36,.92),rgba(11,11,36,.72));
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .navbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;max-width:1160px;margin:0 auto;
+  }
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px;color:var(--silver-2);letter-spacing:.3px;font-family:"SF Pro Display",Georgia,serif;}
+  .brand-logo{width:40px;height:40px;border-radius:11px;object-fit:cover;box-shadow:0 6px 18px rgba(123,94,167,.34);border:1px solid rgba(245,215,110,.22);}
+  .brand .b-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);}
+  .navlinks a{
+    margin-left:26px;color:var(--muted);font-size:13px;font-weight:600;letter-spacing:.5px;
+    text-transform:uppercase;transition:color .15s;
+  }
+  .navlinks a:hover{color:var(--gold);}
+  @media(max-width:720px){.navlinks a{margin-left:16px;font-size:12px;letter-spacing:.3px;}}
+  @media(max-width:420px){.navlinks a{margin-left:12px;}}
+  @media(max-width:360px){.navlinks{display:none;}}
+
+  /* ====== HERO ====== */
+  .hero{
+    position:relative;overflow:hidden;
+    background:
+      radial-gradient(ellipse at 82% 8%, var(--nebula-a), transparent 55%),
+      radial-gradient(ellipse at 6% 92%, var(--nebula-b), transparent 55%),
+      linear-gradient(180deg,var(--space) 0%,var(--space-2) 100%);
+    padding:80px 0 100px;
+  }
+  /* scattered star dots across hero */
+  .hero::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.75;
+    background-image:
+      radial-gradient(circle at 12% 20%, var(--gold) 1.4px, transparent 2px),
+      radial-gradient(circle at 34% 68%, var(--silver) 1px, transparent 1.6px),
+      radial-gradient(circle at 76% 22%, var(--gold) 1.2px, transparent 1.8px),
+      radial-gradient(circle at 88% 74%, var(--silver-2) 1px, transparent 1.6px),
+      radial-gradient(circle at 52% 12%, var(--gold-soft) 1px, transparent 1.4px),
+      radial-gradient(circle at 22% 84%, var(--silver) 1.2px, transparent 1.8px),
+      radial-gradient(circle at 60% 40%, var(--gold) .9px, transparent 1.4px);
+    background-size:100% 100%;
+    background-repeat:no-repeat;
+  }
+  /* faint crescent moon top-right */
+  .hero::after{
+    content:"";position:absolute;top:60px;right:-40px;width:170px;height:170px;
+    border-radius:50%;
+    background:radial-gradient(circle at 32% 42%, rgba(214,219,228,.14) 0 46%, transparent 47%);
+    box-shadow:inset -22px -14px 30px rgba(11,11,36,.9);
+    opacity:.65;
+  }
+  .hero-grid{
+    display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;position:relative;z-index:2;
+  }
+  @media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:48px;}}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:11px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;
+    background:rgba(245,215,110,.09);padding:7px 14px;border-radius:999px;font-weight:700;margin-bottom:22px;
+    border:1px solid rgba(245,215,110,.24);
+  }
+  .eyebrow::before{
+    content:"";width:8px;height:8px;border-radius:50%;background:var(--gold);
+    box-shadow:0 0 10px var(--gold);
+  }
+  h1{
+    font-size:clamp(36px,6.4vw,60px);line-height:1.05;letter-spacing:-.8px;color:var(--silver-2);
+    margin-bottom:22px;font-weight:700;font-family:"SF Pro Display","Iowan Old Style",Georgia,serif;
+  }
+  h1 em{font-style:normal;color:var(--gold);position:relative;}
+  h1 em::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent);
+    opacity:.5;
+  }
+  .lead{
+    max-width:520px;color:var(--muted);font-size:16.5px;margin-bottom:30px;
+  }
+  .cta-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:34px;}
+  .cta{
+    display:inline-flex;align-items:center;gap:10px;
+    padding:14px 26px;border-radius:12px;font-weight:700;font-size:14px;
+    color:var(--space);background:var(--gold);
+    box-shadow:0 10px 24px rgba(245,215,110,.24);
+    transition:transform .12s,box-shadow .12s;
+    letter-spacing:.6px;text-transform:uppercase;
+  }
+  .cta:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(245,215,110,.36);}
+  .cta.ghost{
+    background:transparent;color:var(--silver);
+    border:1px solid rgba(214,219,228,.24);
+    box-shadow:none;
+  }
+  .cta.ghost:hover{border-color:var(--gold);color:var(--gold);}
+  .cta .arrow{
+    width:20px;height:20px;border-radius:50%;background:rgba(11,11,36,.22);
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px;
+  }
+  .stat-row{display:flex;gap:14px;flex-wrap:wrap;}
+  .stat{
+    background:rgba(26,27,58,.6);border-radius:12px;padding:12px 18px;min-width:130px;
+    border:1px solid var(--line-2);
+    backdrop-filter:blur(4px);
+  }
+  .stat .k{font-size:10px;letter-spacing:2px;color:var(--muted-2);text-transform:uppercase;font-weight:700;}
+  .stat .v{font-size:22px;font-weight:700;color:var(--gold);margin-top:3px;font-family:"SF Pro Display",Georgia,serif;letter-spacing:-.3px;}
+
+  /* ====== HERO ILLUSTRATION: constellation card (Orion) ====== */
+  .stage{
+    position:relative;min-height:540px;display:flex;justify-content:center;align-items:center;
+  }
+  .glow{
+    position:absolute;width:400px;height:400px;border-radius:50%;
+    background:radial-gradient(circle,rgba(123,94,167,.32),transparent 70%);
+    filter:blur(28px);z-index:0;
+  }
+  .constcard{
+    position:relative;z-index:2;
+    width:min(340px,90%);
+    background:linear-gradient(180deg,var(--midnight) 0%,var(--space-2) 100%);
+    border-radius:22px;
+    padding:22px 22px 26px;
+    box-shadow:
+      0 30px 60px rgba(0,0,0,.55),
+      0 6px 14px rgba(0,0,0,.3),
+      inset 0 1px 0 rgba(245,215,110,.06);
+    transform:rotate(-1.5deg);
+    border:1px solid rgba(245,215,110,.14);
+  }
+  .constcard .c-head{
+    display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;
+  }
+  .constcard .c-head .day{
+    font-size:11px;letter-spacing:2px;color:var(--muted);font-weight:700;text-transform:uppercase;
+  }
+  .constcard .c-head .tag-chip{
+    display:inline-flex;align-items:center;gap:6px;
+    background:rgba(245,215,110,.10);color:var(--gold);
+    padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;
+    border:1px solid rgba(245,215,110,.24);
+  }
+  .constcard .c-head .tag-chip::before{
+    content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);
+    box-shadow:0 0 6px var(--gold);
+  }
+  .constcard .c-title{
+    font-size:24px;color:var(--silver-2);margin-bottom:2px;font-weight:700;font-family:"SF Pro Display",Georgia,serif;letter-spacing:-.4px;
+  }
+  .constcard .c-latin{
+    font-style:italic;color:var(--purple-2);font-size:13px;margin-bottom:14px;
+  }
+  /* the constellation "sky" */
+  .sky{
+    position:relative;height:160px;border-radius:14px;overflow:hidden;
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(123,94,167,.28), transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(245,215,110,.10), transparent 60%),
+      linear-gradient(180deg,#0A0A1F 0%,#131338 100%);
+    margin-bottom:14px;
+    border:1px solid rgba(245,215,110,.06);
+  }
+  /* scatter of tiny background stars */
+  .sky::before{
+    content:"";position:absolute;inset:0;opacity:.8;
+    background-image:
+      radial-gradient(circle at 14% 22%, var(--silver) .8px, transparent 1.4px),
+      radial-gradient(circle at 66% 12%, var(--silver-2) .8px, transparent 1.4px),
+      radial-gradient(circle at 44% 68%, var(--silver) .8px, transparent 1.4px),
+      radial-gradient(circle at 88% 44%, var(--silver-2) .8px, transparent 1.4px),
+      radial-gradient(circle at 22% 88%, var(--silver) .8px, transparent 1.4px),
+      radial-gradient(circle at 78% 78%, var(--silver-2) .8px, transparent 1.4px);
+  }
+  /* Orion star dots */
+  .star{
+    position:absolute;width:8px;height:8px;border-radius:50%;background:var(--gold);
+    box-shadow:0 0 10px var(--gold),0 0 20px rgba(245,215,110,.6);
+    z-index:2;
+  }
+  .star.big{width:11px;height:11px;box-shadow:0 0 14px var(--gold),0 0 28px rgba(245,215,110,.7);}
+  .star.dim{background:var(--silver-2);box-shadow:0 0 8px rgba(214,219,228,.7);}
+  /* Orion approximate positions */
+  .star.s1{top:14%;left:32%;}        /* Betelgeuse (shoulder) */
+  .star.s2{top:22%;left:66%;}        /* Bellatrix */
+  .star.s3{top:56%;left:44%;}        /* Belt left (Alnitak) */
+  .star.s4{top:54%;left:52%;}        /* Belt mid (Alnilam) */
+  .star.s5{top:52%;left:60%;}        /* Belt right (Mintaka) */
+  .star.s6{top:82%;left:32%;}        /* Saiph (foot) */
+  .star.s7{top:80%;left:68%;}        /* Rigel (foot) */
+  /* connecting lines (rotated divs) */
+  .line{
+    position:absolute;height:1.5px;background:rgba(245,215,110,.35);
+    transform-origin:0 50%;z-index:1;border-radius:2px;
+  }
+  /* left shoulder -> left belt */
+  .line.l1{top:18%;left:34%;width:90px;transform:rotate(58deg);}
+  /* right shoulder -> right belt */
+  .line.l2{top:26%;left:66%;width:82px;transform:rotate(96deg);}
+  /* belt: left -> mid -> right */
+  .line.l3{top:57%;left:46%;width:34px;transform:rotate(-8deg);}
+  .line.l4{top:55%;left:54%;width:34px;transform:rotate(-6deg);}
+  /* left belt -> left foot */
+  .line.l5{top:58%;left:45%;width:60px;transform:rotate(70deg);}
+  /* right belt -> right foot */
+  .line.l6{top:54%;left:60%;width:64px;transform:rotate(74deg);}
+
+  .note-list{list-style:none;padding-left:0;}
+  .note-list li{
+    display:flex;gap:10px;align-items:center;
+    padding:9px 12px;background:rgba(11,11,36,.55);border-radius:10px;margin-bottom:6px;
+    border-left:2px solid var(--gold);
+    font-size:13px;color:var(--silver);
+  }
+  .note-list li .dot{
+    width:8px;height:8px;border-radius:50%;background:var(--gold);flex-shrink:0;
+    box-shadow:0 0 6px var(--gold);
+  }
+  .note-list li .dot.purple{background:var(--purple-2);box-shadow:0 0 6px var(--purple-2);}
+  .note-list li .dot.silver{background:var(--silver-2);box-shadow:0 0 6px var(--silver-2);}
+  .note-list li .lbl{font-weight:700;color:var(--gold);margin-right:4px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;}
+
+  /* Floating side cards */
+  .float-card{
+    position:absolute;
+    background:linear-gradient(180deg,var(--midnight) 0%,var(--midnight-2) 100%);
+    border-radius:16px;padding:14px 16px;
+    box-shadow:0 20px 40px rgba(0,0,0,.5);
+    border:1px solid var(--line-2);z-index:3;
+  }
+  /* mini moon-phase card */
+  .float-card.moon{
+    left:-16px;bottom:36px;width:196px;transform:rotate(-4deg);
+  }
+  .float-card.moon .k{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;font-weight:700;}
+  .float-card.moon .v{font-size:18px;color:var(--silver-2);font-weight:700;margin-top:2px;font-family:"SF Pro Display",Georgia,serif;letter-spacing:-.3px;}
+  .moon-vis{
+    display:flex;align-items:center;gap:12px;margin-top:10px;
+  }
+  .moon-shape{
+    width:46px;height:46px;border-radius:50%;
+    background:radial-gradient(circle at 32% 36%, var(--silver-2) 0 42%, #7A8195 43% 100%);
+    box-shadow:inset -8px -6px 12px rgba(11,11,36,.6),0 0 18px rgba(214,219,228,.14);
+    position:relative;
+  }
+  /* crescent bite */
+  .moon-shape::after{
+    content:"";position:absolute;top:2px;right:-2px;width:38px;height:44px;border-radius:50%;
+    background:var(--midnight);
+  }
+  .moon-meta{font-size:12px;color:var(--muted);line-height:1.4;}
+  .moon-meta strong{color:var(--gold);display:block;font-size:13px;font-weight:700;}
+
+  /* did-you-know card */
+  .float-card.fact{
+    right:-20px;top:36px;width:200px;transform:rotate(4deg);
+    background:linear-gradient(160deg,var(--purple) 0%,#4E3A73 100%);
+    border-color:rgba(245,215,110,.24);
+  }
+  .float-card.fact .lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-soft);font-weight:700;}
+  .float-card.fact .tx{font-size:13px;line-height:1.5;margin-top:6px;color:#F0EBFA;}
+
+  @media(max-width:900px){
+    .float-card.moon{left:0;bottom:12px;}
+    .float-card.fact{right:0;top:6px;}
+  }
+  @media(max-width:480px){
+    .float-card.moon,.float-card.fact{display:none;}
+  }
+
+  /* ====== SECTION SHARED ====== */
+  section{padding:82px 0;position:relative;}
+  .kicker{
+    display:inline-block;font-size:11px;letter-spacing:4px;color:var(--gold);
+    background:rgba(245,215,110,.08);padding:6px 14px;border-radius:999px;font-weight:700;
+    text-transform:uppercase;margin-bottom:16px;
+    border:1px solid rgba(245,215,110,.22);
+  }
+  h2{
+    font-size:clamp(28px,4.4vw,42px);line-height:1.15;letter-spacing:-.4px;color:var(--silver-2);
+    margin-bottom:14px;font-weight:700;max-width:660px;font-family:"SF Pro Display",Georgia,serif;
+  }
+  h2 em{font-style:normal;color:var(--gold);}
+  .section-lead{color:var(--muted);font-size:15.5px;max-width:620px;margin-bottom:44px;}
+
+  /* ====== FEATURES ====== */
+  .features{
+    background:linear-gradient(180deg,var(--space-2) 0%,#0F0F2E 100%);
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+  }
+  .feat-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:20px;
+  }
+  @media(max-width:900px){.feat-grid{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:560px){.feat-grid{grid-template-columns:1fr;}}
+  .feat{
+    background:linear-gradient(180deg,var(--midnight) 0%,var(--midnight-2) 100%);
+    border-radius:18px;padding:26px 24px;
+    border:1px solid var(--line-2);
+    position:relative;overflow:hidden;
+    transition:transform .18s, border-color .18s, box-shadow .18s;
+  }
+  .feat:hover{transform:translateY(-4px);border-color:rgba(245,215,110,.32);box-shadow:0 18px 36px rgba(0,0,0,.4);}
+  /* tiny star spark accents in corner */
+  .feat::after{
+    content:"";position:absolute;right:16px;top:14px;width:4px;height:4px;border-radius:50%;
+    background:var(--gold);box-shadow:0 0 8px var(--gold),16px 8px 0 -1px rgba(214,219,228,.5);
+    opacity:.7;
+  }
+  .feat .ficon{
+    width:52px;height:52px;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+    margin-bottom:18px;position:relative;z-index:1;
+    background:rgba(11,11,36,.6);border:1px solid var(--line-2);
+  }
+  /* CSS-only icon shapes */
+  .ic-star{
+    width:24px;height:24px;position:relative;
+    background:var(--gold);
+    clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  }
+  .ic-book{
+    width:28px;height:22px;background:var(--purple-2);border-radius:3px;position:relative;
+  }
+  .ic-book::before{
+    content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--space);
+  }
+  .ic-book::after{
+    content:"";position:absolute;left:4px;right:4px;top:5px;height:2px;background:var(--space);
+    box-shadow:0 4px 0 0 var(--space), 0 8px 0 0 var(--space);
+  }
+  .ic-moon{
+    width:26px;height:26px;border-radius:50%;background:var(--silver-2);
+    position:relative;box-shadow:inset -3px -2px 6px rgba(11,11,36,.4);
+  }
+  .ic-moon::after{
+    content:"";position:absolute;top:0;right:-2px;width:20px;height:26px;border-radius:50%;
+    background:var(--midnight);
+  }
+  .ic-cal{
+    width:28px;height:26px;background:transparent;border:2px solid var(--gold);border-radius:5px;position:relative;
+  }
+  .ic-cal::before{
+    content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:var(--gold);
+  }
+  .ic-cal::after{
+    content:"";position:absolute;left:6px;top:-4px;width:2px;height:6px;background:var(--gold);
+    box-shadow:12px 0 0 0 var(--gold);
+  }
+  .ic-cloud-off{
+    width:30px;height:20px;background:var(--purple-2);border-radius:20px 20px 8px 8px;position:relative;
+  }
+  .ic-cloud-off::before{
+    content:"";position:absolute;left:-3px;top:-3px;right:-3px;bottom:-3px;
+    border:2px solid var(--silver-2);border-radius:20px 20px 10px 10px;transform:rotate(-3deg);opacity:.85;
+  }
+  .ic-cloud-off::after{
+    content:"";position:absolute;left:2px;top:5px;width:26px;height:2px;background:var(--silver-2);
+    transform:rotate(24deg);border-radius:2px;
+  }
+  .ic-key{
+    width:14px;height:14px;border:2.5px solid var(--gold);border-radius:50%;position:relative;
+  }
+  .ic-key::after{
+    content:"";position:absolute;left:12px;top:4px;width:14px;height:3px;background:var(--gold);
+    box-shadow:2px 5px 0 -1px var(--gold),8px 5px 0 -1px var(--gold);
+  }
+  .feat h3{
+    font-size:18px;color:var(--silver-2);margin-bottom:6px;font-weight:700;font-family:"SF Pro Display",Georgia,serif;letter-spacing:-.2px;
+  }
+  .feat p{font-size:13.5px;color:var(--muted);}
+
+  /* ====== CONSTELLATIONS ====== */
+  .constellations{
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(123,94,167,.20), transparent 55%),
+      radial-gradient(ellipse at 80% 90%, rgba(245,215,110,.06), transparent 55%),
+      linear-gradient(180deg,#0F0F2E 0%,#0B0B24 100%);
+    overflow:hidden;
+  }
+  .const-grid{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:18px;
+  }
+  @media(max-width:900px){.const-grid{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:520px){.const-grid{grid-template-columns:1fr;}}
+  .const-card{
+    background:linear-gradient(180deg,var(--midnight) 0%,var(--space-2) 100%);
+    border-radius:18px;padding:18px 18px 20px;
+    position:relative;overflow:hidden;
+    border:1px solid var(--line-2);
+    min-height:280px;
+    display:flex;flex-direction:column;
+    transition:border-color .18s,transform .18s;
+  }
+  .const-card:hover{border-color:rgba(245,215,110,.32);transform:translateY(-3px);}
+  .const-card .mini-sky{
+    height:120px;border-radius:12px;margin-bottom:14px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(ellipse at 40% 30%, rgba(123,94,167,.24), transparent 60%),
+      linear-gradient(180deg,#08081F 0%,#13133A 100%);
+    border:1px solid rgba(245,215,110,.06);
+  }
+  .const-card .mini-sky::before{
+    content:"";position:absolute;inset:0;opacity:.8;
+    background-image:
+      radial-gradient(circle at 12% 18%, var(--silver) .8px, transparent 1.4px),
+      radial-gradient(circle at 60% 8%, var(--silver-2) .8px, transparent 1.4px),
+      radial-gradient(circle at 88% 44%, var(--silver) .8px, transparent 1.4px),
+      radial-gradient(circle at 24% 78%, var(--silver-2) .8px, transparent 1.4px),
+      radial-gradient(circle at 76% 82%, var(--silver) .8px, transparent 1.4px);
+  }
+  /* per-card constellation stars via ::after + inner dots */
+  .cs{
+    position:absolute;width:6px;height:6px;border-radius:50%;background:var(--gold);
+    box-shadow:0 0 8px var(--gold),0 0 16px rgba(245,215,110,.5);z-index:2;
+  }
+  .cs.big{width:8px;height:8px;box-shadow:0 0 12px var(--gold),0 0 24px rgba(245,215,110,.6);}
+  .cl{
+    position:absolute;height:1.2px;background:rgba(245,215,110,.32);border-radius:2px;
+    transform-origin:0 50%;z-index:1;
+  }
+  /* --- Orion mini --- */
+  .orion .cs.a{top:18%;left:34%;}
+  .orion .cs.b{top:26%;left:64%;}
+  .orion .cs.c{top:56%;left:44%;}
+  .orion .cs.d{top:54%;left:52%;}
+  .orion .cs.e{top:52%;left:60%;}
+  .orion .cs.f{top:82%;left:34%;}
+  .orion .cs.g{top:80%;left:66%;}
+  .orion .cl.l1{top:22%;left:36%;width:70px;transform:rotate(58deg);}
+  .orion .cl.l2{top:30%;left:64%;width:64px;transform:rotate(96deg);}
+  .orion .cl.l3{top:57%;left:46%;width:26px;transform:rotate(-8deg);}
+  .orion .cl.l4{top:55%;left:54%;width:26px;transform:rotate(-6deg);}
+  .orion .cl.l5{top:58%;left:45%;width:46px;transform:rotate(70deg);}
+  .orion .cl.l6{top:54%;left:60%;width:48px;transform:rotate(74deg);}
+  /* --- Ursa Major (Big Dipper) --- */
+  .ursa .cs.a{top:70%;left:14%;}
+  .ursa .cs.b{top:56%;left:24%;}
+  .ursa .cs.c{top:46%;left:36%;}
+  .ursa .cs.d{top:38%;left:50%;}
+  .ursa .cs.e{top:28%;left:62%;}
+  .ursa .cs.f{top:38%;left:74%;}
+  .ursa .cs.g{top:52%;left:84%;}
+  .ursa .cl.l1{top:72%;left:16%;width:34px;transform:rotate(-40deg);}
+  .ursa .cl.l2{top:58%;left:26%;width:34px;transform:rotate(-30deg);}
+  .ursa .cl.l3{top:48%;left:38%;width:38px;transform:rotate(-16deg);}
+  .ursa .cl.l4{top:40%;left:52%;width:36px;transform:rotate(-28deg);}
+  .ursa .cl.l5{top:30%;left:64%;width:34px;transform:rotate(14deg);}
+  .ursa .cl.l6{top:40%;left:76%;width:34px;transform:rotate(24deg);}
+  /* --- Cassiopeia (W) --- */
+  .cassio .cs.a{top:70%;left:14%;}
+  .cassio .cs.b{top:32%;left:30%;}
+  .cassio .cs.c{top:66%;left:48%;}
+  .cassio .cs.d{top:30%;left:66%;}
+  .cassio .cs.e{top:70%;left:84%;}
+  .cassio .cl.l1{top:72%;left:16%;width:44px;transform:rotate(-56deg);}
+  .cassio .cl.l2{top:34%;left:32%;width:42px;transform:rotate(46deg);}
+  .cassio .cl.l3{top:66%;left:50%;width:44px;transform:rotate(-52deg);}
+  .cassio .cl.l4{top:32%;left:68%;width:48px;transform:rotate(52deg);}
+  /* --- Cygnus (Northern Cross) --- */
+  .cygnus .cs.a{top:14%;left:50%;}   /* top */
+  .cygnus .cs.b{top:36%;left:50%;}
+  .cygnus .cs.c{top:56%;left:50%;}
+  .cygnus .cs.d{top:80%;left:50%;}   /* bottom */
+  .cygnus .cs.e{top:56%;left:22%;}   /* left wing */
+  .cygnus .cs.f{top:56%;left:78%;}   /* right wing */
+  .cygnus .cl.l1{top:16%;left:52%;width:66px;transform:rotate(90deg);}
+  .cygnus .cl.l2{top:58%;left:24%;width:120px;transform:rotate(0deg);}
+
+  .const-card .tag{
+    display:inline-block;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:700;
+    padding:4px 10px;border-radius:999px;margin-bottom:8px;align-self:flex-start;
+    background:rgba(123,94,167,.20);color:var(--purple-2);border:1px solid rgba(123,94,167,.30);
+  }
+  .const-card h4{
+    font-size:17px;line-height:1.3;color:var(--silver-2);margin-bottom:4px;font-weight:700;font-family:"SF Pro Display",Georgia,serif;letter-spacing:-.2px;
+  }
+  .const-card .latin{font-style:italic;color:var(--muted-2);font-size:12px;margin-bottom:8px;}
+  .const-card p{font-size:13px;color:var(--muted);line-height:1.5;}
+
+  /* ====== TIMELINE ====== */
+  .journal-sec{
+    background:linear-gradient(180deg,var(--space) 0%,#0A0A22 100%);
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    position:relative;
+  }
+  .journal-sec::before{
+    content:"";position:absolute;inset:0;opacity:.35;pointer-events:none;
+    background-image:
+      radial-gradient(circle at 24px 20px, rgba(245,215,110,.30) 1px, transparent 1.6px),
+      radial-gradient(circle at 90px 60px, rgba(214,219,228,.20) 1px, transparent 1.6px),
+      radial-gradient(circle at 160px 30px, rgba(245,215,110,.20) 1px, transparent 1.4px);
+    background-size:200px 140px;
+  }
+  .journal-inner{position:relative;z-index:1;}
+  .timeline{
+    position:relative;margin-top:36px;
+    padding-left:42px;
+  }
+  .timeline::before{
+    content:"";position:absolute;left:14px;top:8px;bottom:8px;width:2px;
+    background:linear-gradient(180deg,var(--gold) 0%,var(--purple) 60%,var(--gold) 100%);
+    opacity:.5;border-radius:2px;
+  }
+  .tl-item{
+    position:relative;padding:14px 20px;
+    background:linear-gradient(180deg,var(--midnight) 0%,var(--midnight-2) 100%);
+    border-radius:14px;
+    margin-bottom:14px;
+    box-shadow:0 6px 20px rgba(0,0,0,.35);
+    display:flex;gap:14px;align-items:flex-start;
+    border:1px solid var(--line-2);
+  }
+  .tl-item::before{
+    content:"";position:absolute;left:-33px;top:22px;
+    width:14px;height:14px;border-radius:50%;background:var(--space);
+    border:3px solid var(--gold);
+    box-shadow:0 0 12px rgba(245,215,110,.6);
+  }
+  .tl-item.purple::before{border-color:var(--purple-2);box-shadow:0 0 12px rgba(157,126,204,.6);}
+  .tl-item.silver::before{border-color:var(--silver-2);box-shadow:0 0 12px rgba(232,236,243,.4);}
+  .tl-item .tl-time{
+    font-size:11px;letter-spacing:2px;color:var(--muted-2);text-transform:uppercase;font-weight:700;
+    min-width:74px;padding-top:2px;
+  }
+  .tl-item .tl-body h5{
+    font-size:15px;color:var(--silver-2);margin-bottom:4px;font-weight:700;font-family:"SF Pro Display",Georgia,serif;letter-spacing:-.2px;
+  }
+  .tl-item .tl-body p{font-size:13.5px;color:var(--muted);}
+  .tl-item .tl-body em{font-style:italic;color:var(--gold-soft);}
+  @media(max-width:520px){
+    .tl-item{flex-direction:column;gap:4px;}
+    .tl-item .tl-time{min-width:auto;}
+  }
+
+  /* ====== ABOUT ====== */
+  .about{
+    background:
+      radial-gradient(ellipse at 85% 20%, rgba(123,94,167,.22), transparent 55%),
+      linear-gradient(180deg,#0A0A22 0%,var(--space) 100%);
+    position:relative;overflow:hidden;
+  }
+  .about-inner{
+    display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;
+  }
+  @media(max-width:900px){.about-inner{grid-template-columns:1fr;gap:40px;}}
+  .about p{color:var(--muted);font-size:15.5px;margin-bottom:14px;max-width:520px;}
+  .values{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:26px;
+  }
+  .value{
+    background:linear-gradient(180deg,var(--midnight) 0%,var(--midnight-2) 100%);
+    border-radius:14px;padding:14px 16px;
+    border:1px solid var(--line-2);
+  }
+  .value .v-t{font-size:14px;color:var(--gold);font-weight:700;margin-bottom:2px;font-family:"SF Pro Display",Georgia,serif;letter-spacing:-.1px;}
+  .value .v-s{font-size:12px;color:var(--muted-2);line-height:1.5;}
+
+  /* about illustration: stacked "sky patch" dark cards */
+  .patches{
+    position:relative;min-height:380px;display:flex;justify-content:center;align-items:center;
+  }
+  .patch{
+    position:absolute;width:210px;height:250px;border-radius:14px;
+    background:linear-gradient(180deg,var(--midnight) 0%,var(--space-2) 100%);
+    box-shadow:0 22px 40px rgba(0,0,0,.55);
+    padding:12px 12px 22px;
+    display:flex;flex-direction:column;
+    border:1px solid rgba(245,215,110,.14);
+  }
+  .patch .p-sky{
+    flex:1;border-radius:8px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(ellipse at 30% 30%, rgba(123,94,167,.30), transparent 60%),
+      linear-gradient(180deg,#08081F 0%,#13133A 100%);
+    border:1px solid rgba(245,215,110,.06);
+  }
+  /* tiny background dots inside patch */
+  .patch .p-sky::before{
+    content:"";position:absolute;inset:0;opacity:.85;
+    background-image:
+      radial-gradient(circle at 18% 22%, var(--silver) 1px, transparent 1.6px),
+      radial-gradient(circle at 62% 14%, var(--silver-2) .8px, transparent 1.4px),
+      radial-gradient(circle at 40% 60%, var(--silver) 1px, transparent 1.6px),
+      radial-gradient(circle at 82% 46%, var(--silver-2) .8px, transparent 1.4px),
+      radial-gradient(circle at 24% 84%, var(--silver) 1px, transparent 1.6px),
+      radial-gradient(circle at 78% 82%, var(--silver-2) .8px, transparent 1.4px);
+  }
+  /* gold accent stars inside each patch */
+  .patch .p-sky::after{
+    content:"";position:absolute;top:26%;left:44%;width:6px;height:6px;border-radius:50%;
+    background:var(--gold);box-shadow:0 0 10px var(--gold),24px 24px 0 -1px var(--gold-soft),-18px 30px 0 -1px var(--gold);
+  }
+  .patch .p-cap{
+    font-size:11px;color:var(--muted);text-align:center;margin-top:10px;
+    letter-spacing:1.5px;text-transform:uppercase;font-weight:700;
+  }
+  .patch .p-cap strong{color:var(--gold);}
+  .patch.p-a{transform:rotate(-8deg) translate(-80px,-20px);}
+  .patch.p-b{transform:rotate(2deg) translate(0,20px);z-index:2;}
+  .patch.p-c{transform:rotate(9deg) translate(80px,-30px);}
+  @media(max-width:520px){
+    .patch.p-a{transform:rotate(-8deg) translate(-46px,-12px);}
+    .patch.p-c{transform:rotate(9deg) translate(46px,-12px);}
+    .patch{width:158px;height:190px;padding:8px 8px 18px;}
+  }
+
+  /* ====== FOOTER ====== */
+  footer{
+    background:var(--space-2);color:var(--silver);padding:56px 0 30px;
+    position:relative;overflow:hidden;
+    border-top:1px solid var(--line);
+  }
+  footer::before{
+    content:"";position:absolute;inset:0;opacity:.30;pointer-events:none;
+    background-image:
+      radial-gradient(circle at 24px 30px, var(--gold) 1px, transparent 1.6px),
+      radial-gradient(circle at 90px 20px, var(--silver-2) .8px, transparent 1.4px),
+      radial-gradient(circle at 160px 60px, var(--gold-soft) 1px, transparent 1.4px),
+      radial-gradient(circle at 60px 80px, var(--silver) .8px, transparent 1.4px);
+    background-size:200px 120px;
+  }
+  .foot-grid{
+    display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:36px;position:relative;z-index:1;
+    margin-bottom:36px;
+  }
+  @media(max-width:720px){.foot-grid{grid-template-columns:1fr;gap:26px;}}
+  .foot-brand{
+    display:flex;align-items:center;gap:12px;margin-bottom:14px;
+  }
+  .foot-brand .brand-logo{width:44px;height:44px;border-radius:12px;object-fit:cover;border:1px solid rgba(245,215,110,.24);}
+  .foot-brand .b-name{font-size:20px;font-weight:700;letter-spacing:.4px;font-family:"SF Pro Display",Georgia,serif;color:var(--silver-2);}
+  .foot-copy p{color:var(--muted);font-size:14px;max-width:340px;line-height:1.6;}
+  .foot-col h6{
+    font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);margin-bottom:14px;font-weight:700;
+  }
+  .foot-col ul{list-style:none;}
+  .foot-col li{margin-bottom:9px;color:var(--muted);font-size:13.5px;}
+  .foot-bar{
+    position:relative;z-index:1;
+    padding-top:22px;border-top:1px solid var(--line-2);
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+    font-size:12px;color:var(--muted-2);letter-spacing:.5px;
+  }
+  .foot-bar .signature{color:var(--muted);font-style:italic;}
+</style>
+</head>
+<body>
+
+<!-- ============== NAV ============== -->
+<nav>
+  <div class="navbar">
+    <div class="brand">
+      <img src="logo.png" alt="" class="brand-logo">
+      <span>StarGaze</span>
+      <span class="b-dot"></span>
+    </div>
+    <div class="navlinks">
+      <a href="#sky">Sky</a>
+      <a href="#log">Log</a>
+      <a href="#moon">Moon</a>
+      <a href="#about">About</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============== HERO ============== -->
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">The night sky in your pocket</span>
+        <h1><em>Trace the sky</em>, night after night.</h1>
+        <p class="lead">
+          StarGaze is a quiet companion for the hours after dusk. Learn twelve constellations,
+          keep a private log of every stargazing session, and check the moon phase before you
+          step outside. No signup, no signals, no ads &mdash; just you and the sky.
+        </p>
+        <div class="cta-row">
+          <a class="cta" href="#sky">Explore the sky <span class="arrow">&rarr;</span></a>
+          <a class="cta ghost" href="#about">Our manifesto</a>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><div class="k">Constellations</div><div class="v">12</div></div>
+          <div class="stat"><div class="k">Sessions logged</div><div class="v">&infin;</div></div>
+          <div class="stat"><div class="k">Ads shown</div><div class="v">0</div></div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="glow"></div>
+
+        <!-- floating moon-phase mini card -->
+        <div class="float-card moon">
+          <div class="k">Tonight &middot; moon</div>
+          <div class="v">Waxing Gibbous</div>
+          <div class="moon-vis">
+            <div class="moon-shape"></div>
+            <div class="moon-meta">
+              <strong>78% lit</strong>
+              rises 15:42<br>sets 03:18
+            </div>
+          </div>
+        </div>
+
+        <!-- floating did-you-know card -->
+        <div class="float-card fact">
+          <div class="lbl">Did you know?</div>
+          <div class="tx">Betelgeuse is so large that, placed where the Sun is, it would swallow the orbit of Jupiter.</div>
+        </div>
+
+        <!-- main constellation card: Orion -->
+        <div class="constcard">
+          <div class="c-head">
+            <span class="day">Dec 14 &middot; 21:40</span>
+            <span class="tag-chip">Best now</span>
+          </div>
+          <div class="c-title">Orion</div>
+          <div class="c-latin">The Hunter</div>
+
+          <div class="sky">
+            <!-- lines first (behind) -->
+            <div class="line l1"></div>
+            <div class="line l2"></div>
+            <div class="line l3"></div>
+            <div class="line l4"></div>
+            <div class="line l5"></div>
+            <div class="line l6"></div>
+            <!-- stars -->
+            <div class="star big s1"></div>
+            <div class="star s2"></div>
+            <div class="star s3"></div>
+            <div class="star s4"></div>
+            <div class="star s5"></div>
+            <div class="star dim s6"></div>
+            <div class="star big s7"></div>
+          </div>
+
+          <ul class="note-list">
+            <li>
+              <span class="dot"></span>
+              <div><span class="lbl">Best</span> south sky, 40&deg; above horizon</div>
+            </li>
+            <li>
+              <span class="dot purple"></span>
+              <div><span class="lbl">Season</span> Dec &ndash; Feb, evenings</div>
+            </li>
+            <li>
+              <span class="dot silver"></span>
+              <div><span class="lbl">Look for</span> the three belt stars in a line</div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============== FEATURES ============== -->
+<section class="features" id="log">
+  <div class="wrap">
+    <span class="kicker">Everything you need</span>
+    <h2>Four quiet modules for the long, dark hours.</h2>
+    <p class="section-lead">
+      StarGaze is deliberately small. Each part does one thing carefully, keeps it on your phone,
+      and stays out of the way when the sky is actually clearing up.
+    </p>
+
+    <div class="feat-grid">
+      <div class="feat f1">
+        <div class="ficon"><div class="ic-star"></div></div>
+        <h3>Constellation guide</h3>
+        <p>Twelve of the classics &mdash; Orion, Ursa Major, Cassiopeia, Cygnus and more &mdash; drawn line by line.</p>
+      </div>
+      <div class="feat f2">
+        <div class="ficon"><div class="ic-book"></div></div>
+        <h3>Session log</h3>
+        <p>Write down where you were, what you saw, and how the sky felt. A private observing notebook.</p>
+      </div>
+      <div class="feat f3">
+        <div class="ficon"><div class="ic-moon"></div></div>
+        <h3>Moon phase tonight</h3>
+        <p>Current phase, illumination percent, and rise/set times &mdash; so you know if the moon will wash out the sky.</p>
+      </div>
+      <div class="feat f4">
+        <div class="ficon"><div class="ic-cal"></div></div>
+        <h3>Best viewing month</h3>
+        <p>Every constellation card shows the months when it climbs highest &mdash; plan a night in advance.</p>
+      </div>
+      <div class="feat f5">
+        <div class="ficon"><div class="ic-cloud-off"></div></div>
+        <h3>Offline forever</h3>
+        <p>Nothing calls home. The sky guide lives on your device, ready for a spot with no signal.</p>
+      </div>
+      <div class="feat f6">
+        <div class="ficon"><div class="ic-key"></div></div>
+        <h3>No accounts</h3>
+        <p>No signup, no email, no cloud. Open the app, look up, log the night. That is the whole flow.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== CONSTELLATIONS ============== -->
+<section class="constellations" id="sky">
+  <div class="wrap">
+    <span class="kicker">Twelve to know</span>
+    <h2>A handful of shapes <em>everyone can find</em>.</h2>
+    <p class="section-lead">
+      Start with these four. Once your eye learns them, the rest of the winter sky begins to fall into place
+      around them like furniture in a familiar room.
+    </p>
+
+    <div class="const-grid">
+      <div class="const-card">
+        <div class="mini-sky orion">
+          <div class="cl l1"></div><div class="cl l2"></div><div class="cl l3"></div>
+          <div class="cl l4"></div><div class="cl l5"></div><div class="cl l6"></div>
+          <div class="cs big a"></div><div class="cs b"></div>
+          <div class="cs c"></div><div class="cs d"></div><div class="cs e"></div>
+          <div class="cs f"></div><div class="cs big g"></div>
+        </div>
+        <span class="tag">Winter</span>
+        <h4>Orion</h4>
+        <div class="latin">The Hunter</div>
+        <p>The three belt stars are the easiest signpost in the whole winter sky. Best in December evenings.</p>
+      </div>
+      <div class="const-card">
+        <div class="mini-sky ursa">
+          <div class="cl l1"></div><div class="cl l2"></div><div class="cl l3"></div>
+          <div class="cl l4"></div><div class="cl l5"></div><div class="cl l6"></div>
+          <div class="cs a"></div><div class="cs b"></div><div class="cs big c"></div>
+          <div class="cs d"></div><div class="cs big e"></div><div class="cs f"></div><div class="cs g"></div>
+        </div>
+        <span class="tag">Year-round</span>
+        <h4>Ursa Major</h4>
+        <div class="latin">The Great Bear</div>
+        <p>The Big Dipper &mdash; the ladle everyone learns first. Two of its stars point straight to Polaris.</p>
+      </div>
+      <div class="const-card">
+        <div class="mini-sky cassio">
+          <div class="cl l1"></div><div class="cl l2"></div>
+          <div class="cl l3"></div><div class="cl l4"></div>
+          <div class="cs a"></div><div class="cs big b"></div>
+          <div class="cs c"></div><div class="cs big d"></div><div class="cs e"></div>
+        </div>
+        <span class="tag">Autumn</span>
+        <h4>Cassiopeia</h4>
+        <div class="latin">The Seated Queen</div>
+        <p>A bright, obvious W (or M) opposite the Big Dipper. Great for finding north when the Dipper is low.</p>
+      </div>
+      <div class="const-card">
+        <div class="mini-sky cygnus">
+          <div class="cl l1"></div><div class="cl l2"></div>
+          <div class="cs a"></div><div class="cs b"></div>
+          <div class="cs big c"></div><div class="cs d"></div>
+          <div class="cs e"></div><div class="cs f"></div>
+        </div>
+        <span class="tag">Summer</span>
+        <h4>Cygnus</h4>
+        <div class="latin">The Swan</div>
+        <p>Also called the Northern Cross &mdash; glides down the Milky Way on warm July nights.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== TIMELINE ============== -->
+<section class="journal-sec" id="moon">
+  <div class="wrap journal-inner">
+    <span class="kicker">A quiet December night</span>
+    <h2>What a stargazing session <em>actually looks like</em>.</h2>
+    <p class="section-lead">
+      Nothing dramatic. A thermos, a coat, and a slow hour or two while the sky settles. This is
+      one evening from the session log &mdash; the sort of night StarGaze is built for.
+    </p>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-time">17:40</div>
+        <div class="tl-body">
+          <h5>Checked the moon phase before leaving</h5>
+          <p>Waxing gibbous at 78% &mdash; brighter than ideal, but the winter constellations are still bold enough to stand up to it.</p>
+        </div>
+      </div>
+      <div class="tl-item purple">
+        <div class="tl-time">19:15</div>
+        <div class="tl-body">
+          <h5>Set up in the field behind the house</h5>
+          <p>Air still, no wind at all. Dew already on the fence rail. Eyes started to adjust after about ten minutes.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-time">20:02</div>
+        <div class="tl-body">
+          <h5>Orion clear of the trees</h5>
+          <p>Betelgeuse noticeably warmer, redder than Rigel tonight. Traced the belt three times just for the pleasure of it.</p>
+        </div>
+      </div>
+      <div class="tl-item silver">
+        <div class="tl-time">20:44</div>
+        <div class="tl-body">
+          <h5>Session note &middot; from the journal</h5>
+          <p><em>"Cassiopeia straight overhead, W on its side. Milky Way faint but there. One slow satellite crossing north. Toes cold."</em></p>
+        </div>
+      </div>
+      <div class="tl-item purple">
+        <div class="tl-time">21:30</div>
+        <div class="tl-body">
+          <h5>Logged and closed up</h5>
+          <p>Four constellations noted, one satellite, one shooting star. Filed the entry, walked back to a warm kitchen.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== ABOUT ============== -->
+<section class="about" id="about">
+  <div class="wrap">
+    <div class="about-inner">
+      <div>
+        <span class="kicker">Our manifesto</span>
+        <h2>Every clear night is a small event worth logging.</h2>
+        <p>
+          StarGaze started as a paper notebook on a garden table, and grew slowly. We wanted a
+          calm place for the sightings and the sessions &mdash; without ads flashing under the sky
+          and without an account to sign into just to note the Big Dipper.
+        </p>
+        <p>
+          So we built one. It works offline. It saves to your phone. It doesn't sell anything and
+          it never will. Come back a year from now and every session will still be there, waiting
+          quietly on the shelf like a well-worn atlas.
+        </p>
+
+        <div class="values">
+          <div class="value">
+            <div class="v-t">Offline-first</div>
+            <div class="v-s">Every module works with no signal at all.</div>
+          </div>
+          <div class="value">
+            <div class="v-t">No ads, ever</div>
+            <div class="v-s">Not now, not later, not for a &ldquo;free tier&rdquo;.</div>
+          </div>
+          <div class="value">
+            <div class="v-t">No accounts</div>
+            <div class="v-s">Nothing to sign up for. Nothing to lose.</div>
+          </div>
+          <div class="value">
+            <div class="v-t">Quiet by design</div>
+            <div class="v-s">Dark UI, no pushes, no red badges after midnight.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="patches">
+        <div class="patch p-a">
+          <div class="p-sky"></div>
+          <div class="p-cap"><strong>Orion</strong> &middot; December</div>
+        </div>
+        <div class="patch p-b">
+          <div class="p-sky"></div>
+          <div class="p-cap"><strong>Cassiopeia</strong> &middot; October</div>
+        </div>
+        <div class="patch p-c">
+          <div class="p-sky"></div>
+          <div class="p-cap"><strong>Cygnus</strong> &middot; July</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== FOOTER ============== -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-copy">
+        <div class="foot-brand">
+          <img src="logo.png" alt="" class="brand-logo">
+          <div class="b-name">StarGaze</div>
+        </div>
+        <p>The night sky in your pocket. Made carefully for the people who still turn the lights off and look up.</p>
+      </div>
+      <div class="foot-col">
+        <h6>The app</h6>
+        <ul>
+          <li>Constellation guide</li>
+          <li>Session log</li>
+          <li>Moon phase</li>
+          <li>Best viewing month</li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h6>Values</h6>
+        <ul>
+          <li>Offline-first</li>
+          <li>No accounts</li>
+          <li>No ads</li>
+          <li>No tracking</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bar">
+      <div>&copy; StarGaze. Kept quietly under the stars.</div>
+      <div class="signature">com.stargaze.sky</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
